@@ -1,0 +1,139 @@
+This is pdfTeX, Version 3.141592653-2.6-1.40.25 (MiKTeX 24.1) (preloaded format=pdflatex 2025.8.25)  27 AUG 2025 21:09
+entering extended mode
+ restricted \write18 enabled.
+ %&-line parsing enabled.
+**./paper_final.tex
+(paper_final.tex
+LaTeX2e <2023-11-01> patch level 1
+L3 programming layer <2024-01-04>
+(C:\Users\tuyet.nth\AppData\Local\Programs\MiKTeX\tex/latex/base\article.cls
+Document Class: article 2023/05/17 v1.4n Standard LaTeX document class
+(C:\Users\tuyet.nth\AppData\Local\Programs\MiKTeX\tex/latex/base\size10.clo
+File: size10.clo 2023/05/17 v1.4n Standard LaTeX file (size option)
+)
+\c@part=\count187
+\c@section=\count188
+\c@subsection=\count189
+\c@subsubsection=\count190
+\c@paragraph=\count191
+\c@subparagraph=\count192
+\c@figure=\count193
+\c@table=\count194
+\abovecaptionskip=\skip48
+\belowcaptionskip=\skip49
+\bibindent=\dimen140
+)
+(C:\Users\tuyet.nth\AppData\Local\Programs\MiKTeX\tex/latex/base\inputenc.sty
+Package: inputenc 2021/02/14 v1.3d Input encoding file
+\inpenc@prehook=\toks17
+\inpenc@posthook=\toks18
+)
+
+! LaTeX Error: File `geometry.sty' not found.
+
+Type X to quit or <RETURN> to proceed,
+or enter new name. (Default extension: sty)
+
+Enter file name:     print('No outputs2 dir')
+
+! LaTeX Error: File `print('No outputs2 dir').sty' not found.
+
+Type X to quit or <RETURN> to proceed,
+or enter new name. (Default extension: sty)
+
+Enter file name: PY
+
+! LaTeX Error: File `PY.sty' not found.
+
+Type X to quit or <RETURN> to proceed,
+or enter new name. (Default extension: sty)
+
+Enter file name: cd /e/NCKH/FLIGHT_Predict_ver1 && pdflatex -interaction=nonsto
+pmode scientific_paper_full.tex
+
+! LaTeX Error: File `cd /e/NCKH/FLIGHT_Predict_ver1 && pdflatex -interaction=no
+nstopmode scientific_paper_full.tex' not found.
+
+Type X to quit or <RETURN> to proceed,
+or enter new name. (Default extension: tex)
+
+Enter file name: cd /e/NCKH/FLIGHT_Predict_ver1 && pdflatex -interaction=nonsto
+pmode scientific_paper_full.tex || true; echo '--- ls pdf ---'; ls -la *.pdf
+
+! LaTeX Error: File `cd /e/NCKH/FLIGHT_Predict_ver1 && pdflatex -interaction=no
+nstopmode scientific_paper_full.tex || true; echo '--- ls pdf ---'; ls -la *.pd
+f' not found.
+
+Type X to quit or <RETURN> to proceed,
+or enter new name. (Default extension: pdf)
+
+Enter file name: cd /e/NCKH/FLIGHT_Predict_ver1 && timeout 20 pdflatex -interac
+tion=nonstopmode -halt-on-error scientific_paper_full.tex > latex_compile_outpu
+t.txt 2>&1 || true; echo '--- tail compile output ---'; tail -n 200 latex_compi
+le_output.txt || true; echo '--- files ---'; ls -la *.log *.pdf || true
+
+! LaTeX Error: File `cd /e/NCKH/FLIGHT_Predict_ver1 && timeout 20 pdflatex -int
+eraction=nonstopmode -halt-on-error scientific_paper_full.tex > latex_compile_o
+utput.txt 2>&1 || true; echo '--- tail compile output ---'; tail -n 200 latex_c
+ompile_output.txt || true; echo '--- files ---'; ls -la *.log *.pdf || true' no
+t found.
+
+Type X to quit or <RETURN> to proceed,
+or enter new name. (Default extension: pdf || true)
+
+Enter file name: cd /e/NCKH/FLIGHT_Predict_ver1 && pdflatex -interaction=batchm
+ode paper_simple.tex > /dev/null 2>&1 || true; echo 'ls logs'; ls -la paper_sim
+ple.* || true
+
+! LaTeX Error: File `cd /e/NCKH/FLIGHT_Predict_ver1 && pdflatex -interaction=ba
+tchmode paper_simple.tex > /dev/null 2>&1 || true; echo 'ls logs'; ls -la paper
+_simple.* || true' not found.
+
+Type X to quit or <RETURN> to proceed,
+or enter new name. (Default extension: * || true)
+
+Enter file name: cd /e/NCKH/FLIGHT_Predict_ver1 && pdflatex -interaction=nonsto
+pmode test_tex.tex > test_tex.out 2>&1 || true; echo '--- tail out ---'; tail -
+n 200 test_tex.out || true; echo '--- list ---'; ls -la test_tex.* || true
+
+! LaTeX Error: File `cd /e/NCKH/FLIGHT_Predict_ver1 && pdflatex -interaction=no
+nstopmode test_tex.tex > test_tex.out 2>&1 || true; echo '--- tail out ---'; ta
+il -n 200 test_tex.out || true; echo '--- list ---'; ls -la test_tex.* || true'
+ not found.
+
+Type X to quit or <RETURN> to proceed,
+or enter new name. (Default extension: * || true)
+
+Enter file name: cd /e/NCKH/FLIGHT_Predict_ver1 && ls -la outputs2/
+
+! LaTeX Error: File `cd /e/NCKH/FLIGHT_Predict_ver1 && ls -la outputs2/.* || tr
+ue' not found.
+
+Type X to quit or <RETURN> to proceed,
+or enter new name. (Default extension: * || true)
+
+Enter file name: cd /e/NCKH/FLIGHT_Predict_ver1 && ls -la outputs2/
+
+! LaTeX Error: File `cd /e/NCKH/FLIGHT_Predict_ver1 && ls -la outputs2/.* || tr
+ue' not found.
+
+Type X to quit or <RETURN> to proceed,
+or enter new name. (Default extension: * || true)
+
+Enter file name: ls -la /e/NCKH/FLIGHT_Predict_ver1/outputs2/
+
+! LaTeX Error: File `ls -la /e/NCKH/FLIGHT_Predict_ver1/outputs2/.* || true' no
+t found.
+
+Type X to quit or <RETURN> to proceed,
+or enter new name. (Default extension: * || true)
+
+Enter file name: ls -la "e:/NCKH/FLIGHT_Predict_ver1/outputs2"
+
+! LaTeX Error: File `ls -la "e:/NCKH/FLIGHT_Predict_ver1/outputs2".* || true' n
+ot found.
+
+Type X to quit or <RETURN> to proceed,
+or enter new name. (Default extension: * || true)
+
+Enter file name: 

@@ -1,0 +1,24 @@
+Metric,Value
+Dataset records,694336
+Processed feature count,26
+Train samples,555469
+Test samples,138867
+Best model,XGBoost
+Best RMSE (min),9.35
+Best MAE (min),6.09
+Best R²,0.914
+XGBoost RMSE,9.35
+XGBoost MAE,6.09
+XGBoost R2,0.914
+Ensemble RMSE,9.40
+Ensemble MAE,6.14
+Ensemble R2,0.913
+LightGBM RMSE,9.49
+LightGBM MAE,6.24
+LightGBM R2,0.911
+Random Forest RMSE,9.60
+Random Forest MAE,5.98
+Random Forest R2,0.909
+Linear Regression RMSE,10.75
+Linear Regression MAE,7.55
+Linear Regression R2,0.886

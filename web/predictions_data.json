@@ -570,5 +570,83 @@
       "precipitation": 26.0,
       "wind_speed": 25.0
     }
+  },
+  {
+    "timestamp": "2025-08-25 17:20:39",
+    "user_name": "Admin",
+    "user_email": "nguyenthihongtuyet122022@gmail.com",
+    "mode": "normal",
+    "origin_airport": "DSF",
+    "destination_airport": "SDF",
+    "departure_time": "2025-08-25T17:20",
+    "elapsed_time": 123,
+    "model": "Domino_model",
+    "prediction": 9.84,
+    "arrival_time": "19:32, 25/08/2025",
+    "prev_delay": null,
+    "carrier_code": "DT34",
+    "tail_number": "HGD",
+    "weather_origin": {
+      "temperature": 23.0,
+      "precipitation": 24.0,
+      "wind_speed": 22.0
+    },
+    "weather_destination": {
+      "temperature": 24.0,
+      "precipitation": 23.0,
+      "wind_speed": 24.0
+    }
+  },
+  {
+    "timestamp": "2025-08-25 17:21:14",
+    "user_name": "Admin",
+    "user_email": "nguyenthihongtuyet122022@gmail.com",
+    "mode": "prev_flight",
+    "origin_airport": "DSF",
+    "destination_airport": "SDF",
+    "departure_time": "2025-08-25T17:20",
+    "elapsed_time": 123,
+    "model": "Domino_model",
+    "prediction": 9.84,
+    "arrival_time": "19:32, 25/08/2025",
+    "prev_delay": 0.0,
+    "carrier_code": "DT34",
+    "tail_number": "HGD",
+    "weather_origin": {
+      "temperature": 23.0,
+      "precipitation": 24.0,
+      "wind_speed": 22.0
+    },
+    "weather_destination": {
+      "temperature": 24.0,
+      "precipitation": 23.0,
+      "wind_speed": 24.0
+    }
+  },
+  {
+    "timestamp": "2025-08-25 17:21:32",
+    "user_name": "Admin",
+    "user_email": "nguyenthihongtuyet122022@gmail.com",
+    "mode": "prev_flight",
+    "origin_airport": "DSF",
+    "destination_airport": "SDF",
+    "departure_time": "2025-08-25T17:20",
+    "elapsed_time": 123,
+    "model": "Domino_model",
+    "prediction": 0.0,
+    "arrival_time": "19:23, 25/08/2025",
+    "prev_delay": -123.0,
+    "carrier_code": "DT34",
+    "tail_number": "HGD",
+    "weather_origin": {
+      "temperature": 23.0,
+      "precipitation": 24.0,
+      "wind_speed": 22.0
+    },
+    "weather_destination": {
+      "temperature": 24.0,
+      "precipitation": 23.0,
+      "wind_speed": 24.0
+    }
   }
 ]

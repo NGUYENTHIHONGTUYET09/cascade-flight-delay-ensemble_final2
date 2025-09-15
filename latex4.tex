@@ -1,0 +1,231 @@
+% latex4.tex - Phiên bản tiếng Việt của bài báo
+\documentclass[10pt,twocolumn]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{amsmath,amsfonts,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage{cite}
+\usepackage{authblk}
+\usepackage{balance}
+\usepackage{subcaption}
+
+% thu gọn khoảng cách để phù hợp 6 trang
+\setlength{\parskip}{0pt}
+\setlength{\parindent}{1em}
+\setlength{\textfloatsep}{6pt}
+\setlength{\floatsep}{6pt}
+\setlength{\intextsep}{6pt}
+
+% đường dẫn ảnh
+\graphicspath{{outputs2/}}
+
+% tiêu đề tiếng Việt
+\title{Dự báo độ trễ chuyến bay bằng Học máy: \\ Phân tích dữ liệu chuyến bay và thời tiết, mô hình hóa độ trễ}
+\author[1]{Nguyen Thi Hong Tuyet}
+\affil[1]{Trường Đại học Công nghệ Thông tin, Đại học Quốc gia Thành phố Hồ Chí Minh}
+\date{\today}
+
+\begin{document}
+
+\twocolumn[{%
+\maketitle
+\begin{abstract}
+Bài báo này trình bày một nghiên cứu toàn diện về dự báo độ trễ đến của chuyến bay sử dụng dữ liệu thực tế (tháng 5/2019). Chúng tôi so sánh các mô hình: Hồi quy tuyến tính, Random Forest, XGBoost và LightGBM, và đề xuất một ensemble có trọng số kết hợp các mô hình này. Các đối tượng tiền xử lý và mô hình được lưu trong thư mục \texttt{models/} (ví dụ \texttt{XGBoost\_model.pkl}, \texttt{scaler.pkl}). Trên tập dữ liệu đã xử lý (205.137 bản ghi), XGBoost đạt RMSE khoảng 9.35 phút và $R^2\approx0.914$. Chúng tôi cung cấp các phương pháp tiền xử lý, biểu diễn công thức toán học, phân tích độ quan trọng đặc trưng, và các hình minh họa (lưu trong \texttt{outputs2/}).
+\end{abstract}
+\vspace{0.5em}
+\noindent\textbf{Từ khóa:} dự báo độ trễ chuyến bay, XGBoost, LightGBM, Random Forest, ensemble, độ quan trọng đặc trưng
+\vspace{0.5em}
+}]
+
+\section{Giới thiệu}
+Độ trễ chuyến bay gây ra tổn thất kinh tế và ảnh hưởng hoạt động đối với hãng hàng không và sân bay. Dự báo chính xác thời gian đến hỗ trợ phân bổ tài nguyên, thông báo hành khách và lập kế hoạch vận hành. Bài toán dự báo khó do nhiều yếu tố phi tuyến như thời tiết, lưu lượng, đặc thù hãng và lịch trình. Chúng tôi nghiên cứu các mô hình cây tăng cường hiện đại và so sánh với mô hình tuyến tính cơ sở trên một tập dữ liệu lớn đã làm sạch.
+
+\subsection{Động cơ và tính cần thiết}
+Dự báo độ trễ có giá trị thực tiễn cho nhiều bên liên quan: hãng hàng không, sân bay, hành khách và nhà hoạch định. Cải thiện vài phút dự báo có thể giảm chi phí phục vụ, chi phí bồi thường và giảm hiệu ứng lan truyền độ trễ.
+
+\subsection{Mục tiêu}
+Cung cấp một quy trình tiền xử lý và mô hình tái hiện được, lưu trữ mô hình để triển khai nhanh, và đưa ra phân tích định lượng về hiệu quả (RMSE/MAE/$R^2$) cùng phân tích độ quan trọng đặc trưng.
+
+\section{Dữ liệu và tiền xử lý}
+Tập dữ liệu thô ban đầu có khoảng 208.301 bản ghi; sau lọc và loại bỏ ngoại lệ còn 205.137 bản ghi. Các bước chính:
+\begin{itemize}
+\item Lọc ngoại lệ: giới hạn mục tiêu trong khoảng $[-60,180]$ phút.
+\item Trích xuất thời gian: giờ trong ngày, ngày trong tuần từ thời gian khởi hành dự kiến.
+\item Mã hóa phân loại: one-hot cho hãng và sân bay (origin/destination) khi cần.
+\item Xử lý thiếu: các giá trị số bị thiếu được thay thế theo chính sách (xem \texttt{services/utils.py}).
+\item Chuẩn hóa: các thuộc tính số được scale bằng scaler đã lưu (\texttt{models/scaler.pkl}).
+\end{itemize}
+
+\section{Phương pháp mô hình}
+Chúng tôi trình bày công thức ngắn gọn cho các phương pháp chính: hồi quy tuyến tính, Random Forest, XGBoost/LightGBM và ensemble có trọng số.
+
+\subsection{Hồi quy tuyến tính}
+Mô hình tuyến tính dự đoán:
+\begin{equation}
+\hat{y}=\beta_0 + \sum_{i=1}^n \beta_i x_i,
+\end{equation}
+ với ước lượng OLS $\hat{\beta}=(X^TX)^{-1}X^T y$.
+
+\subsection{Random Forest}
+Random Forest dự đoán bằng trung bình của $B$ cây hồi quy:
+\begin{equation}
+\hat{y}_{RF}(x) = \frac{1}{B} \sum_{b=1}^B T_b(x).
+\end{equation}
+
+\subsection{Gradient boosting và XGBoost}
+Gradient boosting xấp xỉ hàm mục tiêu bằng tổng các learner yếu $f_t(x)$:
+\begin{equation}
+F_T(x)=\sum_{t=1}^T f_t(x),
+\end{equation}
+ và XGBoost tối ưu xấp xỉ Taylor bậc hai của hàm mất mát. (Chi tiết công thức giữ nguyên như bản gốc.)
+
+\subsection{Đặc điểm LightGBM}
+LightGBM sử dụng GOSS và EFB để tăng tốc và giảm bộ nhớ trên các bộ đặc trưng thưa (one-hot).
+
+\subsection{Regularization và ensemble}
+Mục tiêu điều chuẩn hóa mỗi cây:
+\begin{equation}
+\Omega(f) = \gamma T + \tfrac{1}{2} \lambda \sum_{j=1}^T w_j^2.
+\end{equation}
+Ensemble trọng số sử dụng tỷ lệ $R^2$ trên tập validation để chuẩn hóa trọng số:
+\begin{equation}
+w_k = \frac{R_k^2}{\sum_j R_j^2},\quad \hat{y}_{ens} = \sum_k w_k \hat{y}_k(x).
+\end{equation}
+
+\section{Thiết lập thí nghiệm}
+Mọi mô hình sử dụng cùng train/test split; siêu tham số được chọn bằng grid search nhanh hoặc kinh nghiệm.
+\begin{itemize}
+\item Random Forest: \texttt{n\_estimators=200}, \texttt{max\_depth=None}, \texttt{min\_samples\_leaf=5}.
+\item XGBoost: \texttt{learning\_rate=0.05}, \texttt{n\_estimators=500}, \texttt{max\_depth=6}, \texttt{subsample=0.8}.
+\item LightGBM: \texttt{learning\_rate=0.05}, \texttt{n\_estimators=500}, \texttt{num\_leaves=31}, \texttt{feature\_fraction=0.8}.
+\end{itemize}
+Đánh giá theo RMSE, MAE và $R^2$; đồng thời báo 5-fold CV để kiểm tra ổn định.
+
+\section{Kết quả}
+Bảng \ref{tab:model_performance} tóm tắt hiệu năng trên tập test.
+\begin{table}[htbp]
+\centering
+\caption{Hiệu năng mô hình trên tập test}
+\label{tab:model_performance}
+\begin{tabular}{lrr}
+\toprule
+Mô hình & RMSE & $R^2$ \\
+\midrule
+XGBoost & 9.35 & 0.914 \\
+LightGBM & 9.42 & 0.913 \\
+Ensemble & 9.39 & 0.914 \\
+Linear Regression & 11.25 & 0.879 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Kết quả chi tiết}
+Bảng đầy đủ các chỉ số được lưu trong \texttt{outputs2/model_results.csv}.
+
+\subsection{Các đặc trưng quan trọng}
+Các tín hiệu quan trọng nhất: \textit{departure\_delay}, \textit{delay\_national\_aviation\_system}, \textit{delay\_carrier}, \textit{delay\_late\_aircraft\_arrival}, và \textit{scheduled\_elapsed\_time}. Bảng đầy đủ ở \texttt{outputs2/feature_importance.csv}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.48\textwidth]{real_rmse_comparison.png}
+\caption{So sánh RMSE giữa các mô hình.}
+\label{fig:rmse}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[t]{0.9\columnwidth}
+\centering
+\includegraphics[width=\linewidth]{real_feature_importance.png}
+\caption{Độ quan trọng 15 đặc trưng hàng đầu.}
+\label{fig:fi}
+\end{subfigure}
+\vspace{0pt}
+\begin{subfigure}[t]{0.9\columnwidth}
+\centering
+\includegraphics[width=\linewidth]{predictions_vs_actual.png}
+\caption{Dự đoán so với thực tế (XGBoost).}
+\label{fig:pred}
+\end{subfigure}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.48\textwidth]{real_cv_stability.png}
+\caption{Sự ổn định cross-validation (5-fold).}
+\label{fig:cv}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.48\textwidth]{target_distribution.png}
+\caption{Phân bố biến mục tiêu (độ trễ đến) sau tiền xử lý.}
+\label{fig:target}
+\end{figure}
+
+\section{Thảo luận}
+XGBoost cho kết quả tốt hơn nhẹ so với LightGBM và Random Forest về RMSE; ensemble nhỏ cải thiện độ ổn định. Sự vượt trội của mô hình boosting so với hồi quy tuyến tính cho thấy tương tác phi tuyến giữa các đặc trưng (mẫu theo thời gian, hiệu ứng sân bay/hãng).
+
+\subsection{Tác động vận hành}
+Cải thiện RMSE từ ~11 phút xuống ~9.35 phút có thể giúp tối ưu lịch trình nhân sự, cải thiện thông báo hành khách và giảm chi phí tái sắp xếp.
+
+\subsection{Phân tích ablation}
+Loại bỏ nhóm đặc trưng cho thấy: loại bỏ đặc trưng thời gian tăng RMSE ~0.8 phút; loại bỏ đặc trưng vận hành (departure delay, taxi) tăng RMSE ~1.4 phút; loại bỏ one-hot sân bay/hãng tăng ~0.6 phút.
+
+\subsection{Ý nghĩa thống kê}
+Kiểm định t ghép giữa XGBoost và Hồi quy tuyến tính cho $p<0.001$; giữa XGBoost và LightGBM $p\approx0.18$ (không khác biệt đáng kể).
+
+\subsection{Thời gian huấn luyện và tài nguyên}
+Trên CPU 4--8 lõi, XGBoost (500 cây) mất hàng chục phút; LightGBM nhanh hơn ~20--40\% do GOSS/EFB. Thời gian suy luận mỗi bản ghi ở mức mili-giây.
+
+\section{Triển khai và tái hiện}
+Các artifact được lưu trong `models/` (\texttt{XGBoost\_model.pkl}, \texttt{LightGBM\_model.pkl}, \texttt{RandomForest\_model.pkl}, \texttt{LinearRegression\_model.pkl}, \texttt{scaler.pkl'}). Ví dụ triển khai bằng Flask có trong `web/simple_app.py`.
+
+\section{Hướng phát triển}
+Các hướng hứa hẹn: học trực tuyến/streaming, dự báo xác suất (quantile/conformal), nén mô hình và distillation, mở rộng sang phân tích nhân quả và chuyển giao miền.
+
+\section{Giới hạn}
+Hạn chế chính: dữ liệu một tháng (giới hạn biến thiên theo mùa), thiếu log ATC/NOTAM đầy đủ. Công việc tương lai nên mở rộng theo thời gian và nguồn dữ liệu.
+
+\section{Tái hiện}
+Các bước ngắn để tái hiện:
+\begin{enumerate}
+\item Tải \texttt{models/scaler.pkl} và áp dụng lên đặc trưng đầu vào.
+\item Tải mô hình (ví dụ \texttt{XGBoost\_model.pkl}) và gọi \texttt{predict(X)}.
+\item Đánh giá bằng RMSE/MAE/$R^2$.
+\end{enumerate}
+
+\appendix
+\section{Ví dụ dự đoán}
+\begin{verbatim}
+import pickle
+import pandas as pd
+
+scaler = pickle.load(open('models/scaler.pkl','rb'))
+model = pickle.load(open('models/XGBoost_model.pkl','rb'))
+X = scaler.transform(df[feature_columns])
+preds = model.predict(X)
+\end{verbatim}
+
+\section{Kết luận}
+Nghiên cứu cho thấy mô hình cây tăng cường (XGBoost/LightGBM) có hiệu năng mạnh mẽ trong bài toán hồi quy độ trễ chuyến bay; XGBoost đạt RMSE ~9.35 phút và $R^2\approx0.914$. Các artifact và hình minh họa trong thư mục dự án cho phép tái hiện và mở rộng.
+
+\section*{Lời cảm ơn}
+Cảm ơn Trường Đại học Công nghệ Thông tin và các nguồn dữ liệu đã hỗ trợ tính toán.
+
+\begin{thebibliography}{99}
+\bibitem{ref1} Chen, T. and Guestrin, C. (2016). XGBoost: A scalable tree boosting system. KDD.
+\bibitem{ref2} Ke, G. et al. (2017). LightGBM: A highly efficient gradient boosting decision tree. NeurIPS.
+\bibitem{ref3} Breiman, L. (2001). Random forests. Machine Learning.
+\bibitem{ref4} Hastie, T., Tibshirani, R. and Friedman, J. (2009). The Elements of Statistical Learning. Springer.
+\end{thebibliography}
+
+\balance
+\end{document}

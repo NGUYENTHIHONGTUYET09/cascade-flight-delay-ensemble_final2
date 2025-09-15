@@ -1,0 +1,25 @@
+This is pdfTeX, Version 3.141592653-2.6-1.40.25 (MiKTeX 24.1) (preloaded format=pdflatex.fmt)
+ restricted \write18 enabled.
+entering extended mode
+(scientific_paper_full.tex
+LaTeX2e <2023-11-01> patch level 1
+L3 programming layer <2024-01-04>
+(C:\Users\tuyet.nth\AppData\Local\Programs\MiKTeX\tex/latex/base\article.cls
+Document Class: article 2023/05/17 v1.4n Standard LaTeX document class
+(C:\Users\tuyet.nth\AppData\Local\Programs\MiKTeX\tex/latex/base\size10.clo))
+(C:\Users\tuyet.nth\AppData\Local\Programs\MiKTeX\tex/latex/base\inputenc.sty)
+
+! LaTeX Error: File `geometry.sty' not found.
+
+Type X to quit or <RETURN> to proceed,
+or enter new name. (Default extension: sty)
+
+Enter file name: 
+! Emergency stop.
+<read *> 
+         
+l.4 \usepackage
+               {amsmath,amsfonts,amssymb}^^M
+!  ==> Fatal error occurred, no output PDF file produced!
+Transcript written on scientific_paper_full.log.
+pdflatex: major issue: So far, you have not checked for MiKTeX updates.

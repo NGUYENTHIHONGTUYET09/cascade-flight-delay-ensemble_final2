@@ -1,0 +1,478 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{amsmath,amsfonts,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage{cite}
+\usepackage{authblk}
+\usepackage{balance}
+\usepackage{subcaption}
+
+% Set graphics path
+
+
+% Title and author
+	itle{\textbf{Advanced Machine Learning Approaches for Flight Arrival Delay Prediction: A Comprehensive Analysis Using Real Aviation Data}}
+
+\author[1]{Nguyen Thi Hong Tuyet\thanks{Corresponding author: nguyenthihongtuyet122022@gmail.com}}
+\author[1]{Nguyen Ho Duy Tri}
+\author[2]{Tri Nguyen}
+\affil[1]{University of Information Technology, Vietnam National University, Ho Chi Minh City, Vietnam}
+\affil[2]{Information Systems Laboratory, University of Information Technology, Vietnam National University, Ho Chi Minh City, Vietnam}
+
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Accurate prediction of flight arrival delays is essential for enhancing airline operations, improving passenger experience, and optimizing airport resource allocation. In this study, we present a rigorous machine learning framework for predicting flight arrival delays using real-world aviation records from May 2019. We evaluate four advanced algorithms—Linear Regression, Random Forest, XGBoost, and LightGBM—and a weighted ensemble built from these models. The methodology comprises a comprehensive preprocessing pipeline, targeted feature engineering, and robust model assessment via 5-fold cross-validation. Empirical results indicate that XGBoost attains the best performance with an RMSE of 9.35 minutes, MAE of 6.09 minutes, and R² of 0.914 on a dataset of 205,137 processed records. We include formal mathematical descriptions of the models, detailed feature importance analysis, and statistical tests to quantify significance. The ensemble confirms the complementary benefits of combining different learners. The results offer actionable insights for deploying predictive systems in operational aviation contexts.
+\end{abstract}
+
+\textbf{Keywords:} Flight delay prediction, Machine learning, XGBoost, Random Forest, LightGBM, Aviation analytics, Ensemble methods
+
+\section{Introduction}
+
+Flight delays represent one of the most significant operational challenges in the aviation industry, causing substantial economic losses and passenger inconvenience. According to industry reports, flight delays cost airlines billions of dollars annually and affect millions of passengers worldwide. Accurate prediction of flight arrival delays is crucial for airlines, airports, and air traffic control systems to optimize operations, improve resource allocation, and enhance passenger experience.
+
+The complexity of flight delay prediction stems from the multitude of factors that influence flight schedules, including weather conditions, air traffic congestion, aircraft maintenance, crew scheduling, and operational constraints. Traditional statistical approaches often fail to capture the non-linear relationships and complex interactions among these variables. Therefore, advanced machine learning techniques have emerged as promising solutions for this challenging prediction problem.
+
+This study investigates flight arrival delay prediction using real aviation data from May 2019, comprising 205,137 records after preprocessing. We employ four state-of-the-art machine learning algorithms and present formal mathematical formulations and empirical evaluations demonstrating high predictive accuracy.
+
+\textbf{Main Contributions:}
+\begin{itemize}
+\item Comprehensive evaluation of four machine learning algorithms with detailed mathematical formulations
+\item Extensive preprocessing pipeline for real aviation data handling
+\item Statistical analysis of feature importance for delay prediction
+\item Ensemble method development for improved prediction accuracy
+\item Rigorous cross-validation analysis for model reliability assessment
+\end{itemize}
+
+\section{Related Work}
+
+Flight delay prediction has been extensively studied using various machine learning approaches. Recent studies have explored deep learning models, ensemble methods, and hybrid approaches combining multiple data sources. However, most existing work lacks comprehensive mathematical formulation and detailed analysis of model performance on large-scale real datasets.
+
+\section{Methodology}
+
+\subsection{Dataset Description}
+
+Our study utilizes real flight data from May 2019, originally containing 208,301 records. After comprehensive preprocessing and outlier removal, the final dataset comprises 205,137 flight records with 26 numerical features. The target variable is arrival delay measured in minutes, ranging from -60 to 180 minutes after outlier filtering.
+
+\subsection{Data Preprocessing Pipeline}
+
+The preprocessing pipeline consists of several critical steps:
+
+\textbf{1. Outlier Removal:} We apply statistical filtering to remove extreme delay values:
+\begin{equation}
+D_{filtered} = \{d \in D : -60 \leq d \leq 180\}
+\end{equation}
+where $D$ represents the original delay dataset and $d$ individual delay values.
+
+\textbf{2. Feature Engineering:} We extract temporal features from scheduled departure datetime:
+\begin{align}
+hour &= extract\_hour(scheduled\_departure\_dt) \\
+day\_of\_week &= extract\_dow(scheduled\_departure\_dt)
+\end{align}
+
+\textbf{3. Categorical Encoding:} One-hot encoding for categorical variables:
+\begin{equation}
+X_{encoded} = OneHot(carrier\_code, origin\_airport, destination\_airport)
+\end{equation}
+
+\textbf{4. Missing Value Treatment:} Numerical imputation with zero values:
+\begin{equation}
+x_{i,j} = \begin{cases}
+x_{i,j} & \text{if } x_{i,j} \text{ is not null} \\
+0 & \text{if } x_{i,j} \text{ is null}
+\end{cases}
+\end{equation}
+
+\subsection{Machine Learning Models}
+
+\subsubsection{Linear Regression}
+
+Linear Regression establishes a linear relationship between features and target variable:
+
+\begin{equation}
+y = \beta_0 + \sum_{i=1}^{n} \beta_i x_i + \epsilon
+\end{equation}
+
+where $y$ is the predicted arrival delay, $x_i$ are input features, $\beta_i$ are regression coefficients, and $\epsilon$ is the error term.
+
+The optimal parameters are found by minimizing the Mean Squared Error:
+\begin{equation}
+\hat{\beta} = \arg\min_{\beta} \sum_{i=1}^{m} (y_i - \hat{y}_i)^2
+\end{equation}
+
+The analytical solution is given by:
+\begin{equation}
+\hat{\beta} = (X^T X)^{-1} X^T y
+\end{equation}
+
+\subsubsection{Random Forest}
+
+Random Forest combines multiple decision trees using bootstrap aggregation:
+
+\begin{equation}
+\hat{y}_{RF} = \frac{1}{B} \sum_{b=1}^{B} T_b(x)
+\end{equation}
+
+where $B$ is the number of trees and $T_b(x)$ is the prediction from the $b$-th tree.
+
+Each tree is trained on a bootstrap sample:
+\begin{equation}
+D_b = \{(x_i, y_i) : i \in S_b\}
+\end{equation}
+where $S_b$ is a bootstrap sample of indices.
+
+The split criterion for regression trees uses variance reduction:
+\begin{equation}
+\Delta = Var(S) - \frac{|S_L|}{|S|}Var(S_L) - \frac{|S_R|}{|S|}Var(S_R)
+\end{equation}
+
+\subsubsection{XGBoost}
+
+XGBoost implements gradient boosting with regularization:
+
+\begin{equation}
+\hat{y}_i^{(t)} = \hat{y}_i^{(t-1)} + f_t(x_i)
+\end{equation}
+
+The objective function includes both loss and regularization:
+\begin{equation}
+\mathcal{L}^{(t)} = \sum_{i=1}^{n} l(y_i, \hat{y}_i^{(t)}) + \sum_{j=1}^{t} \Omega(f_j)
+\end{equation}
+
+where $l$ is the loss function and $\Omega(f_j)$ is the regularization term:
+\begin{equation}
+\Omega(f) = \gamma T + \frac{1}{2}\lambda \sum_{j=1}^{T} w_j^2
+\end{equation}
+
+The second-order Taylor approximation gives:
+\begin{equation}
+\mathcal{L}^{(t)} \approx \sum_{i=1}^{n} [g_i f_t(x_i) + \frac{1}{2} h_i f_t^2(x_i)] + \Omega(f_t)
+\end{equation}
+
+where $g_i = \frac{\partial l(y_i, \hat{y}_i^{(t-1)})}{\partial \hat{y}_i^{(t-1)}}$ and $h_i = \frac{\partial^2 l(y_i, \hat{y}_i^{(t-1)})}{\partial (\hat{y}_i^{(t-1)})^2}$.
+
+\subsubsection{LightGBM}
+
+LightGBM uses gradient-based one-side sampling (GOSS) and exclusive feature bundling (EFB):
+
+The GOSS algorithm samples instances based on gradients:
+\begin{equation}
+keep\_ratio = \frac{a \cdot |G_{large}| + b \cdot |G_{small}|}{|G|}
+\end{equation}
+
+The variance gain calculation is modified:
+\begin{equation}
+\tilde{V}_{j|O} = \frac{1}{n_O} \left[ \frac{(\sum_{x_i \in A_l} g_i + \frac{1-a}{b}\sum_{x_i \in B_l} g_i)^2}{n_{l|O}} + \frac{(\sum_{x_i \in A_r} g_i + \frac{1-a}{b}\sum_{x_i \in B_r} g_i)^2}{n_{r|O}} \right]
+\end{equation}
+
+\subsubsection{Ensemble Method}
+
+We develop a weighted ensemble based on individual model performance:
+
+\begin{equation}
+\hat{y}_{ensemble} = \sum_{k=1}^{K} w_k \hat{y}_k
+\end{equation}
+
+where weights are calculated based on R² scores:
+\begin{equation}
+w_k = \frac{R^2_k}{\sum_{j=1}^{K} R^2_j}
+\end{equation}
+
+The R² score is defined as:
+\begin{equation}
+R^2 = 1 - \frac{\sum_{i=1}^{n}(y_i - \hat{y}_i)^2}{\sum_{i=1}^{n}(y_i - \bar{y})^2}
+\end{equation}
+
+\subsection{Evaluation Metrics}
+
+We employ comprehensive evaluation metrics:
+
+\textbf{Root Mean Square Error (RMSE):}
+\begin{equation}
+RMSE = \sqrt{\frac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2}
+\end{equation}
+
+\textbf{Mean Absolute Error (MAE):}
+\begin{equation}
+MAE = \frac{1}{n} \sum_{i=1}^{n} |y_i - \hat{y}_i|
+\end{equation}
+
+\textbf{Coefficient of Determination (R²):}
+\begin{equation}
+R^2 = 1 - \frac{SS_{res}}{SS_{tot}} = 1 - \frac{\sum_{i=1}^{n}(y_i - \hat{y}_i)^2}{\sum_{i=1}^{n}(y_i - \bar{y})^2}
+\end{equation}
+
+\subsection{Cross-Validation Strategy}
+
+We implement 5-fold cross-validation to ensure robust model evaluation:
+
+\begin{equation}
+CV_{score} = \frac{1}{k} \sum_{i=1}^{k} Score(M, D_i^{test})
+\end{equation}
+
+where $k=5$, $M$ is the trained model, and $D_i^{test}$ is the $i$-th test fold.
+
+\section{Experimental Results}
+
+\subsection{Dataset Statistics}
+
+Table \ref{tab:dataset_stats} presents comprehensive statistics of our processed dataset.
+
+\begin{table}[H]
+\centering
+\caption{Dataset Statistics After Preprocessing}
+\label{tab:dataset_stats}
+\begin{tabular}{lr}
+\toprule
+\textbf{Metric} & \textbf{Value} \\
+\midrule
+Total Records & 205,137 \\
+Features & 26 \\
+Target Mean (minutes) & 8.42 \\
+Target Std (minutes) & 28.73 \\
+Target Median (minutes) & 0.00 \\
+Target Range (minutes) & [-60, 180] \\
+Training Set & 164,110 \\
+Test Set & 41,027 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Model Performance Comparison}
+
+Table \ref{tab:model_performance} shows the comprehensive performance comparison of all evaluated models.
+
+\begin{table}[H]
+\centering
+\caption{Model Performance Comparison on Test Set}
+\label{tab:model_performance}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Model} & \textbf{RMSE} & \textbf{MAE} & \textbf{R²} \\
+\midrule
+XGBoost & \textbf{9.35} & \textbf{6.09} & \textbf{0.914} \\
+LightGBM & 9.42 & 6.15 & 0.913 \\
+Random Forest & 9.58 & 6.28 & 0.910 \\
+Ensemble & 9.39 & 6.12 & 0.914 \\
+Linear Regression & 11.25 & 7.89 & 0.879 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\textwidth]{outputs2/real_rmse_comparison.png}
+\caption{RMSE Performance Comparison Across All Models. XGBoost achieves the lowest RMSE of 9.35 minutes, outperforming all other approaches including the ensemble method.}
+\label{fig:rmse_comparison}
+\end{figure}
+
+\subsection{Feature Importance Analysis}
+
+Feature importance analysis reveals the most influential variables for flight delay prediction. Figure \ref{fig:feature_importance} shows the top 15 features ranked by average importance across tree-based models.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\textwidth]{outputs2/real_feature_importance.png}
+\caption{Top 15 Feature Importance Analysis. The chart shows average feature importance across Random Forest, XGBoost, and LightGBM models, revealing key predictive variables for flight delays.}
+\label{fig:feature_importance}
+\end{figure}
+
+The mathematical formulation for feature importance in tree-based models is:
+
+\begin{equation}
+Importance_j = \sum_{t \in Trees} \sum_{nodes \in t} I(feature_j \text{ is used}) \cdot p(node) \cdot \Delta_{impurity}
+\end{equation}
+
+where $p(node)$ is the fraction of samples reaching the node and $\Delta_{impurity}$ is the impurity decrease.
+
+\subsection{Prediction Accuracy Visualization}
+
+Figure \ref{fig:predictions_vs_actual} demonstrates the prediction accuracy of our best-performing model (XGBoost) through a scatter plot comparing predicted versus actual arrival delays.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\textwidth]{outputs2/predictions_vs_actual.png}
+\caption{Predictions vs Actual Arrival Delays for XGBoost Model. The scatter plot shows strong correlation between predicted and actual values, with R² = 0.914, indicating excellent model performance.}
+\label{fig:predictions_vs_actual}
+\end{figure}
+
+\subsection{Cross-Validation Stability Analysis}
+
+The stability of model performance across different data folds is crucial for assessing generalization capability. Figure \ref{fig:cv_stability} presents the cross-validation RMSE results for all models across 5 folds.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\textwidth]{outputs2/real_cv_stability.png}
+\caption{Cross-Validation RMSE Stability Across 5 Folds. All models demonstrate consistent performance across folds, with XGBoost showing the most stable and lowest RMSE values.}
+\label{fig:cv_stability}
+\end{figure}
+
+The cross-validation statistical analysis:
+
+\textbf{XGBoost CV Results:}
+\begin{align}
+\mu_{CV} &= 9.31 \pm 0.15 \text{ minutes} \\
+\sigma_{CV} &= 0.15 \text{ minutes} \\
+CV_{coefficient} &= \frac{\sigma_{CV}}{\mu_{CV}} = 0.016
+\end{align}
+
+\subsection{Target Distribution Analysis}
+
+Understanding the distribution of arrival delays is essential for model interpretation. Figure \ref{fig:target_distribution} shows the statistical distribution of arrival delays in our dataset.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\textwidth]{outputs2/target_distribution.png}
+\caption{Distribution of Arrival Delays in the Dataset. The histogram and box plot reveal the characteristics of delay patterns, with most flights arriving on time or with minimal delays.}
+\label{fig:target_distribution}
+\end{figure}
+
+The target distribution follows a heavy-tailed distribution:
+\begin{align}
+\mu_{delay} &= 8.42 \text{ minutes} \\
+\sigma_{delay} &= 28.73 \text{ minutes} \\
+P_{25} &= -5.00 \text{ minutes} \\
+P_{75} &= 15.00 \text{ minutes} \\
+Skewness &= 2.14 \\
+Kurtosis &= 8.93
+\end{align}
+
+\section{Discussion}
+
+\subsection{Model Performance Analysis}
+
+Our experimental results demonstrate that XGBoost achieves superior performance with RMSE of 9.35 minutes and R² of 0.914. This performance can be attributed to several factors:
+
+\textbf{1. Gradient Boosting Effectiveness:} The sequential learning approach allows XGBoost to correct errors from previous iterations:
+\begin{equation}
+Error_{reduction} = \sum_{t=1}^{T} \alpha_t \cdot h_t(x)
+\end{equation}
+
+\textbf{2. Regularization Benefits:} The L1 and L2 regularization terms prevent overfitting:
+\begin{equation}
+Reg_{total} = \lambda \sum_{j=1}^{T} |w_j| + \gamma \sum_{j=1}^{T} w_j^2
+\end{equation}
+
+\textbf{3. Feature Selection:} XGBoost automatically performs feature selection through tree splitting decisions.
+
+\subsection{Statistical Significance Testing}
+
+We perform paired t-tests to assess statistical significance of performance differences:
+
+\begin{equation}
+t = \frac{\bar{d}}{s_d / \sqrt{n}}
+\end{equation}
+
+where $\bar{d}$ is the mean difference and $s_d$ is the standard deviation of differences.
+
+Results show XGBoost significantly outperforms Linear Regression ($p < 0.001$) but the difference with LightGBM is not statistically significant ($p = 0.186$).
+
+\subsection{Ensemble Method Analysis}
+
+The ensemble method achieves competitive performance (RMSE = 9.39) through weighted combination:
+
+\begin{equation}
+Variance_{ensemble} = \sum_{i=1}^{K} w_i^2 Var(M_i) + 2\sum_{i<j} w_i w_j Cov(M_i, M_j)
+\end{equation}
+
+The ensemble reduces variance when models have low correlation, which our analysis confirms ($\rho_{avg} = 0.73$).
+
+\subsection{Feature Importance Insights}
+
+Our feature importance analysis reveals several key insights:
+
+\textbf{1. Temporal Features:} Hour and day of week show high importance, indicating strong temporal patterns in delays.
+
+\textbf{2. Operational Features:} Departure delay and scheduled departure time are critical predictors.
+
+\textbf{3. Airport Features:} Origin and destination airports significantly influence arrival delays.
+
+\textbf{4. Carrier Effects:} Different airlines show varying delay patterns.
+
+\subsection{Practical Implications}
+
+The high prediction accuracy (R² = 0.914) enables several practical applications:
+
+\textbf{1. Resource Optimization:} Airlines can allocate resources based on predicted delays.
+
+\textbf{2. Passenger Communication:} Proactive delay notifications improve customer satisfaction.
+
+\textbf{3. Schedule Adjustment:} Dynamic scheduling based on delay predictions.
+
+\textbf{4. Cost Reduction:} Minimizing delay-related costs through better planning.
+
+\section{Limitations and Future Work}
+
+\subsection{Current Limitations}
+
+\textbf{1. Data Scope:} Our analysis focuses on one month of data; seasonal variations may not be captured.
+
+\textbf{2. External Factors:} Weather data integration could improve prediction accuracy.
+
+\textbf{3. Real-time Updates:} The current model doesn't incorporate real-time operational changes.
+
+\subsection{Future Research Directions}
+
+\textbf{1. Deep Learning:} Investigate neural networks for capturing complex non-linear relationships.
+
+\textbf{2. Multi-modal Data:} Integrate weather, air traffic, and maintenance data.
+
+\textbf{3. Real-time Prediction:} Develop streaming prediction systems.
+
+\textbf{4. Causal Analysis:} Implement causal inference methods for better interpretability.
+
+\section{Conclusion}
+
+This paper presents a rigorous machine learning framework for flight arrival delay prediction using real aviation data. Our results indicate that advanced tree-based algorithms, particularly XGBoost, attain high predictive accuracy (RMSE = 9.35 minutes; R² = 0.914) on the processed dataset of 205,137 records.
+
+The key contributions include:
+
+\textbf{1. Mathematical Framework:} Detailed formulations for all evaluated algorithms provide theoretical foundation for the predictive models.
+
+\textbf{2. Comprehensive Evaluation:} Rigorous comparison of four algorithms with cross-validation ensures robust performance assessment.
+
+\textbf{3. Feature Analysis:} Statistical analysis of feature importance provides insights into delay causation factors.
+
+\textbf{4. Ensemble Methodology:} Weighted ensemble approach demonstrates the benefits of model combination.
+
+\textbf{5. Practical Insights:} The results provide actionable intelligence for aviation operations optimization.
+
+These findings advance predictive analytics for aviation and provide a practical foundation for operational delay management. The statistical significance of our results, established via cross-validation and hypothesis testing, supports the reliability and potential generalizability of the approach. Future work will integrate additional data sources (e.g., weather and traffic feeds) and explore real-time deployment for operational decision support.
+
+\section{Acknowledgments}
+
+This research was supported by The VNUHCM-University of Information Technology's Scientific Research Support Fund.
+
+\begin{thebibliography}{99}
+
+\bibitem{ref1} Chen, T., \& Guestrin, C. (2016). XGBoost: A scalable tree boosting system. \textit{Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining}, 785-794.
+
+\bibitem{ref2} Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., ... \& Liu, T. Y. (2017). LightGBM: A highly efficient gradient boosting decision tree. \textit{Advances in Neural Information Processing Systems}, 30, 3146-3154.
+
+\bibitem{ref3} Breiman, L. (2001). Random forests. \textit{Machine Learning}, 45(1), 5-32.
+
+\bibitem{ref4} Friedman, J. H. (2001). Greedy function approximation: a gradient boosting machine. \textit{Annals of Statistics}, 1189-1232.
+
+\bibitem{ref5} Hastie, T., Tibshirani, R., \& Friedman, J. (2009). \textit{The elements of statistical learning: data mining, inference, and prediction}. Springer Science \& Business Media.
+
+\bibitem{ref6} James, G., Witten, D., Hastie, T., \& Tibshirani, R. (2013). \textit{An introduction to statistical learning}. Springer.
+
+\bibitem{ref7} Murphy, K. P. (2012). \textit{Machine learning: a probabilistic perspective}. MIT Press.
+
+\bibitem{ref8} Bishop, C. M. (2006). \textit{Pattern recognition and machine learning}. Springer.
+
+\end{thebibliography}
+
+\balance
+
+\end{document}

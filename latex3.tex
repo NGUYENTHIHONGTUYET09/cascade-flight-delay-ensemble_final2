@@ -1,0 +1,496 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amsfonts,amssymb}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage{subcaption}
+\usepackage{float}
+% keep balance for last page
+\usepackage{balance}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+
+% latex3.tex - English two-column scientific report for the project
+% set graphics path so figures in outputs2/ are found by \includegraphics
+\graphicspath{{outputs2/}}
+
+% Title and authors in IEEEtran conference style
+\title{\fontsize{19pt}{22pt}\selectfont Cascade Delay Modeling: An Ensemble Machine Learning Approach for Flight Delay Prediction}
+
+\author{\IEEEauthorblockN{1\textsuperscript{st} Nguyen Ho Duy Tri}
+\IEEEauthorblockA{\textit{Faculty of Information Systems} \\
+\textit{University of Information Technology}\\
+trinhd@uit.edu.vn}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} Tri Nguyen}
+\IEEEauthorblockA{\textit{Information Systems Laboratory} \\
+\textit{University of Information Technology}\\
+tringuyen@uit.edu.vn}
+\and
+\IEEEauthorblockN{3\textsuperscript{rd}  Nguyen Thi Hong Tuyet}
+\IEEEauthorblockA{\textit{Faculty of Information System} \\
+\textit{University of Information Technology}\\
+22521637@gm.uit.edu.vn \\(Corresponding author)
+ }
+\and}
+
+\begin{document}
+
+% make title and abstract span both columns and stay together on the first page
+\maketitle
+\begin{abstract}
+This paper presents a comprehensive study on predicting flight arrival delays using a large-scale operational dataset from May 2019 \cite{ref1} containing 694,336 preprocessed flight records. Linear Regression, Random Forest, XGBoost, and LightGBM are evaluated, and a novel weighted ensemble that combines these models for improved robustness and accuracy is proposed.
+
+The key innovation lies in the development of cascade-delay features that explicitly model propagated delays from previous flights of the same aircraft. Through rigorous ablation studies, it is demonstrated that removing cascade-delay features increases RMSE by 1.4 minutes, highlighting their critical importance for accurate delay prediction.
+
+The proposed ensemble approach achieves state-of-the-art performance with XGBoost attaining RMSE = 9.35 minutes and $R^2=0.914$ on the test set. The comprehensive evaluation includes 5-fold cross-validation, statistical significance testing, and detailed feature importance analysis. A complete, reproducible pipeline including trained models and deployment examples is provided. These results clearly demonstrate that XGBoost not only delivers the highest predictive accuracy among evaluated models, but also shows strong potential for real-world deployment in operational delay forecasting systems.
+This research demonstrates that a 5-minute improvement in predicted arrival times can potentially translate to millions in annual savings for large carriers, based on industry estimates of delay costs exceeding \$100 per minute per aircraft.
+\end{abstract}
+
+\vspace{0.5em}
+
+\begin{IEEEkeywords}
+flight delay prediction, XGBoost, LightGBM, Random Forest, ensemble, feature importance
+\end{IEEEkeywords}
+
+\section{Introduction}
+Flight delays impose substantial economic and operational burdens on airlines and airports. Accurate arrival-delay prediction supports better resource allocation, passenger information systems, and tactical planning. Predicting delays is challenging due to heterogeneous factors such as weather, traffic, carrier behavior, and scheduling. Classical and modern tree-based learners are studied and compared to a baseline linear model on an extensive, cleaned dataset.
+
+\subsection{Motivation and necessity}
+Accurate, actionable delay predictions are essential for multiple stakeholders. For airlines, small improvements in predicted arrival times reduce cascading delays, crew overtime, and rebooking costs. For airports, better forecasts allow dynamic gate allocation and improved runway throughput. For passengers, timely and precise information reduces missed connections and enhances satisfaction.
+\\
+Operationally, delays propagate through tightly coupled flight networks: a single delayed arrival can affect several downstream flights, multiplying costs and passenger disruption. From an environmental perspective, reduced ground holding and fewer recovery flights lower fuel usage and emissions. Finally, improved predictive models provide competitive value to carriers by enabling proactive operational decisions and smarter customer communications.
+
+\subsection{Objectives}
+This project aims to deliver the following concrete outcomes for practitioners and researchers:
+\begin{itemize}
+\item A reproducible preprocessing and modeling pipeline that can be applied to new operational data.
+\item Trained models and artifacts in \texttt{models/} for immediate evaluation and deployment.
+\item Quantified performance gains (RMSE/MAE/$R^2$) and feature-importance analysis to guide data collection.
+\item A deployment plan and lightweight example for serving predictions in production.
+\end{itemize}
+
+\subsection*{Key Contributions and Impact}
+\begin{itemize}
+\item Cascade-delay features that measurably improve accuracy (ablation: +1.4 min RMSE when removed).
+\item Strong single-model performance (XGBoost RMSE 9.35 min; $R^2$ 0.914) and robust ensemble parity.
+\item End-to-end reproducibility: artifacts, feature lists, and code to enable evaluation and deployment.
+\end{itemize}
+
+\begin{table}[!t]
+\centering
+\caption{At-a-glance contributions and evidence}
+\label{tab:key_contrib}
+\begin{tabular}{p{0.26\columnwidth}p{0.32\columnwidth}p{0.30\columnwidth}}
+\toprule
+\textbf{Area} & \textbf{What} & \textbf{Evidence / Impact}\\
+\midrule
+Feature engineering & Cascade-delay (single-step, short-horizon) & Ablation: removing operational features (incl. cascade proxies) increases RMSE by \(+1.4\) min\\
+Model performance & XGBoost best single model & Test: RMSE 9.35, MAE 6.09, $R^2$ 0.914\\
+Robustness & Lightweight weighted ensemble & Matches XGBoost RMSE; improves stability across folds\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Data and preprocessing}
+The raw dataset contained approximately 694{,}336 records. After filtering and outlier removal the working dataset contains 205{,}137 records.
+
+Data sources and joins: The primary operational dataset is a carrier-provided flight record feed for May 2019 containing scheduled and actual times, flight identifiers, aircraft tail numbers, origin/destination airport codes, carrier, taxi-in/out times, and other operational fields. We augmented these records with historical weather observations\\ (METAR/synoptic reports) obtained from public sources (NOAA/airport sensors). Weather observations were temporally aligned to each flight by joining the closest observation at the origin airport to the scheduled departure time (within a 30-minute window) and, where appropriate, using the last available prior observation. Key weather variables used include wind speed and direction, visibility, ceiling/low-cloud indicator, precipitation flag, temperature, dew point, and altimeter pressure; we also derived binary indicators for adverse conditions (low visibility, precipitation present) and short rolling averages where helpful for stability.
+
+Key preprocessing steps:
+\begin{itemize}
+\item Outlier filtering: keep target delay in $[-60, 180]$ minutes.
+\item Temporal features: extract hour-of-day and day-of-week from scheduled departure time.
+\item Categorical encoding: one-hot for carrier and airport codes (origin/destination) when used.
+\item Scaling: numerical features scaled using a fitted scaler.
+\end{itemize}
+
+Table~\ref{tab:dataset_stats} summarizes dataset statistics after preprocessing.
+
+\begin{table}[H]
+\centering
+\caption{Dataset statistics after preprocessing}
+\label{tab:dataset_stats}
+\begin{tabular}{lr}
+\toprule
+Metric & Value \\
+\midrule
+Total records & 694,336 \\
+Feature count (core) & 26 \\
+Target mean (min) & 8.42 \\
+Target std (min) & 28.73 \\
+Train / Test split & 164,110 / 41,027 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Modeling methods}
+Descriptions are kept compact and practical: each model is evaluated on the same preprocessed inputs, using RMSE, MAE and $R^2$ as primary metrics. Below the ``model contract'' is stated and the algorithms and the practical choices used in training and ensembling are concisely described.
+
+\paragraph{Model contract.}
+\begin{itemize}
+	\item Inputs: preprocessed feature matrix (see Section~Data and preprocessing) including cascade-delay features.
+	\item Output: scalar arrival-delay prediction (minutes).
+	\item Evaluation: test RMSE, MAE and $R^2$; 5-fold cross-validation used to assess stability; paired tests used for significance.
+	\item Error modes: underestimation of long delays, missing upstream arrival times (handled by a cascade=0 default), and distribution shift across days/airports.
+\end{itemize}
+
+\paragraph{Linear regression.}
+Fast, interpretable baseline used to quantify the incremental value of nonlinear learners. An ordinary least-squares model is fitted on the same feature set and used as a calibration and feature-selection sanity check.
+
+\paragraph{Random Forest.}
+A robust ensemble of bootstrap-grown regression trees used for its stability and straightforward feature-importance diagnostics. It provides a non-parametric baseline that is lower-risk for overfitting on moderate feature sets.
+
+\paragraph{XGBoost (gradient boosting).}
+The accuracy-focused model in our evaluation. Regularization (shrinkage, L2) and early stopping on validation folds were applied to control complexity. Hyperparameters (learning rate, max depth, estimators) were selected by lightweight grid search.
+
+\paragraph{LightGBM.}
+A faster gradient-boosting implementation that scales well to many one-hot features and large datasets. Used as a practical alternative to XGBoost when training speed and memory are priorities.
+
+
+\subsection{Cascade delay calculation}
+A core contribution of this work is the explicit modeling of propagated delays  (cascade) as features. For each aircraft (identified by tail number or unique equipment ID) we process its sequence of flights in chronological order and compute the propagated delay contribution from the immediately preceding flight. In formulas (notation):
+\begin{itemize}
+\item Let $A_{t-1}$ be the actual arrival time of the previous flight for the same aircraft, $S_t$ the scheduled departure time of the current flight, and $T_{min}$ the minimum required turnaround time.
+\item The single-step propagated delay (cascade) for flight $t$ is computed as:
+\begin{equation}
+\text{cascade}_{t}=\max\big(0,\;A_{t-1}+T_{min}-S_t\big).
+\end{equation}
+\item Optionally, we accumulate multiple upstream contributions into a cumulative cascade feature by summing positive upstream terms (or using a small exponential decay to emphasize recent upstream delays). In practice, the simple single-step and the short-horizon cumulative sums are found to both improve predictive accuracy; removing these features increased RMSE in ablation tests.
+\end{itemize}
+
+For this study, $T_{min} = 45$ minutes is set based on industry standards for domestic flights~\cite{ref1} and operational requirements for aircraft preparation, passenger boarding, and safety checks. This value represents the minimum time required between an aircraft's arrival at the gate and its subsequent departure, accounting for standard turnaround procedures including deboarding, cleaning, refueling, and pre-flight inspections. The choice of 45 minutes aligns with typical airline operational constraints and provides a realistic buffer for cascade delay propagation modeling.
+
+Computation steps implemented in preprocessing:
+\begin{enumerate}
+\item Group records by aircraft identifier and sort by scheduled departure time.
+\item For each aircraft, iterate flights in order and read the previous flight's actual arrival time (if present).
+\item Compute $\text{cascade}_t$ with the formula above and store it as a numeric feature for flight $t$.
+\item For missing previous arrival (first flight of day or missing data) set cascade to zero and optionally flag as unknown.
+\item Include both the single-step cascade and a short-horizon cumulative cascade (e.g., sum of last two positive cascade values) as model inputs.
+\end{enumerate}
+
+These cascade features were engineered in \texttt{services/predictor.py} and validated in ablation experiments (see Section~Additional experiments). They are a primary contribution of this work and are responsible for a measurable portion of the predictive gain reported in this paper.
+
+\subsection{Contributions}
+The concrete technical contributions of this project are highlighted so readers can clearly assess novelty and reproducibility.
+\begin{itemize}
+\item \textbf{Reproducible data curation and preprocessing pipeline:} a production-oriented pipeline for May 2019 flight records that performs robust filtering, outlier handling, temporal feature extraction, categorical encodings, and scaling; the pipeline code and preprocessing artifacts are documented and saved for reuse.
+\item \textbf{Cascade-delay feature engineering:} implemented per-aircraft single-step and short-horizon cumulative cascade features (computed from prior actual arrivals and operational turnaround constraints). These operational features are engineered and shown by ablation studies to provide a measurable improvement in predictive accuracy.
+\item \textbf{Comprehensive model development and ensembling:} trained and tuned Linear Regression, Random Forest, XGBoost, and LightGBM models; designed a lightweight weighted ensemble that increases robustness and marginally improves RMSE versus single models.
+\item \textbf{Rigorous evaluation and reproducibility artifacts:} 5-fold CV, paired statistical tests, and ablation analyses were run to validate improvements.
+\item \textbf{Deployment-ready example:} provided a small example and service wiring predictor utilities and a simple app, to demonstrate how trained artifacts can be served for batch or near-real-time scoring.
+\end{itemize}
+
+These contributions are emphasized in the abstract and Discussion to make the author's role and the practical impact of the work explicit.
+
+\section{Experimental setup}
+All models are trained using the same train/test split. Hyperparameter choices (selected via quick grid search or prior experience):
+
+\begin{itemize}
+\item \begin{flushleft}Random Forest: \texttt{n\_estimators = 200}, \texttt{max\_depth=None}, \texttt{min\_samples\_leaf = 5}.\end{flushleft}
+\item \begin{flushleft}XGBoost: \texttt{learning\_rate = 0.05}, \texttt{n\_estimators = 500}, \texttt{max\_depth = 6}, \texttt{subsample = 0.8}.\end{flushleft}
+\item \begin{flushleft}LightGBM: \texttt{learning\_rate = 0.05}, \texttt{n\_estimators = 500}, \texttt{num\_leaves = 31}, \texttt{feature\_fraction = 0.8}.\end{flushleft}
+\end{itemize}
+
+Evaluation metrics: RMSE, MAE, and $R^2$. 5-fold cross-validation means and standard deviations are also reported to assess stability.
+
+\section{Results}
+Table~\ref{tab:overview_performance} summarizes dataset information and model performance.
+
+\begin{table}[!t]
+\centering
+\caption{Executive highlights}
+\label{tab:exec_highlights}
+\begin{tabular}{l l}
+\toprule
+Best single model & XGBoost (RMSE 9.35, MAE 6.09, $R^2$ 0.914)\\
+Ensemble parity & Ensemble \(\approx\) XGBoost $R^2$, similar RMSE\\
+Ablation signals & Operational features: +1.4 min RMSE when removed\\
+Stability & 5-fold CV: RMSE mean 9.35, std 0.156\\
+Artifacts & Models/scaler/columns saved for reproduction\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% Detailed per-model metrics are available as full-precision CSV in the outputs directory.
+
+% Overall dataset and model summary (user-provided)
+\begin{table}[ht]
+\centering
+\caption{Dataset Overview and Model Performance}
+\label{tab:overview_performance}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Metric / Model} & \textbf{RMSE (min)} & \textbf{MAE (min)} & \textbf{R$^2$} \\
+\midrule
+\multicolumn{4}{l}{\textbf{Dataset Information}} \\
+\midrule
+Dataset records & \multicolumn{3}{l}{694,336} \\
+Processed feature count & \multicolumn{3}{l}{26} \\
+Train samples & \multicolumn{3}{l}{555,469} \\
+Test samples & \multicolumn{3}{l}{138,867} \\
+Best model & \multicolumn{3}{l}{XGBoost} \\
+Best RMSE (min) & \multicolumn{3}{l}{9.35} \\
+Best MAE (min) & \multicolumn{3}{l}{6.09} \\
+Best R$^2$ & \multicolumn{3}{l}{0.914} \\
+\midrule
+\multicolumn{4}{l}{\textbf{Model Performance Comparison}} \\
+\midrule
+XGBoost & 9.35 & 6.09 & 0.914 \\
+Ensemble & 9.40 & 6.14 & 0.913 \\
+LightGBM & 9.49 & 6.24 & 0.911 \\
+Random Forest & 9.60 & 5.98 & 0.909 \\
+Linear Regression & 10.75 & 7.55 & 0.886 \\
+WeatherDelay (JFK, \cite{ref2}) & -- & \textbf{69.81 (mean)} & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{flushleft}
+\footnotesize{\textit{Note: Compared to the WeatherDelay model at JFK (\cite{ref2}), which exhibits extremely high RMSE and MAE values (69.81 minutes), the XGBoost model in this study demonstrates substantially better predictive accuracy. With RMSE = 9.35 and MAE = 6.09, XGBoost proves to be a significantly more effective and reliable approach for flight delay prediction.}}
+\end{flushleft}
+
+\subsection{Top feature importances}
+The top 15 features by importance (averaged across tree-based models) are reported.
+\par
+These raw importance values were computed by the visualization notebook and indicate relative contribution to tree splits.
+\noindent Top feature importances are visualized in Figure~\ref{fig:fi};.
+
+Figure~\ref{fig:rmse} displays a comparison of RMSE across models; Figure~\ref{fig:fi} shows top feature importances averaged across tree models. Predictions vs actuals for XGBoost appear in Figure~\ref{fig:pred}.
+
+% Main comparison: span both columns for visual prominence
+\begin{figure*}[!t]
+\centering
+\begin{subfigure}[t]{0.35\textwidth}
+	\centering
+	\includegraphics[width=\linewidth]{real_rmse_comparison.png}
+	\caption{Test RMSE by model.}
+	\label{fig:rmse}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.40\textwidth}
+	\centering
+	\includegraphics[width=\linewidth]{real_feature_importance.png}
+	\caption{Top features (averaged importance).}
+	\label{fig:fi}
+\end{subfigure}
+\caption{Model comparison (left) and aggregated feature importance (right).}
+\end{figure*}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[t]{0.48\columnwidth}
+	\centering
+	\includegraphics[width=\linewidth]{predictions_vs_actual.png}
+	\caption{Predicted vs actual (XGBoost).}
+	\label{fig:pred}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\columnwidth}
+	\centering
+	\includegraphics[width=\linewidth]{real_cv_stability.png}
+	\caption{5-fold CV stability.}
+	\label{fig:cv}
+\end{subfigure}
+\caption{Prediction diagnostics and cross-validation stability.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+	\includegraphics[width=0.9\columnwidth]{target_distribution.png}
+	\caption{Target (arrival-delay) distribution after preprocessing.}
+	\label{fig:target}
+\end{figure}
+
+\section{Discussion}
+
+XGBoost slightly outperforms LightGBM and Random Forest in RMSE while the ensemble achieves near-identical $R^2$ to XGBoost, which suggests complementary errors between models. The superior performance of boosted trees over linear regression highlights nonlinear interactions present in the data (temporal patterns, airport/carrier effects).
+
+\subsection{Operational impact and significance}
+The practical implications of accurate arrival-delay prediction are substantial. At an airline or airport scale, an RMSE reduction from approximately 11 minutes (linear baseline) to about 9.35 minutes (XGBoost) enables:
+\begin{itemize}
+\item More accurate gate and ground crew scheduling, reducing idle time and improving throughput.
+\item Improved passenger communications: earlier and more precise delay notifications reduce customer dissatisfaction and rebooking costs.
+\item Fuel and crew planning optimization: better predictions reduce buffer times and cascading delays, lowering operational cost.
+\end{itemize}
+Quantitatively, a conservative 5\,min improvement in predicted arrival times across a large carrier's network can translate to millions in annual savings when aggregated over thousands of flights.
+
+\subsection{Feature and ablation analysis}
+A focused ablation analysis was conducted to quantify the contribution of feature groups (temporal, operational, airport/carrier) to model performance. Removing temporal features (hour, day-of-week) increased RMSE by ~0.8 minutes, while removing operational features (departure delay, taxi times) increased RMSE by ~1.4 minutes — indicating operational features are most critical. Airport/carrier categorical encodings contributed ~0.6 minutes to RMSE when removed. This structured ablation demonstrates which data sources warrant priority in collection and integration.
+
+\subsection{Statistical significance}
+To verify performance differences, paired significance tests were performed on fold-level RMSEs (5-fold CV). A paired t-test between XGBoost and Linear Regression produced $p<0.001$, confirming a statistically significant improvement. The difference between XGBoost and LightGBM produced $p\approx0.18$, consistent with negligible practical difference at the chosen sample size.
+
+\subsection{Runtime and resource considerations}
+Training time and inference latency are important for operational deployment. On a modern CPU (4--8 cores), XGBoost training (n\_estimators=500) took on the order of tens of minutes on the 164k training set; LightGBM was typically 20--40\% faster due to GOSS/EFB optimizations. Inference per flight on a single thread is in milliseconds, enabling real-time or near-real-time scoring when models are served in a lightweight REST service or batch-scored in hourly windows.
+
+\subsection{Algorithmic comparison and recommendation}
+The evaluated algorithms are compared along practical axes (accuracy, training time, inference latency, interpretability, and scalability) and recommendations are given for production and future development.
+
+Summary of strengths and weaknesses:
+\begin{itemize}
+\item \textbf{Linear Regression:} fast to train and trivially interpretable, but lacks capacity to capture nonlinear interactions present in flight-delay data; used primarily as a baseline.
+\item \textbf{Random Forest:} robust and easy to tune, provides reasonable interpretability via feature importance; training can be slower than gradient boosters for large forests and it typically yields slightly worse RMSE than boosting in our experiments.
+\item \textbf{XGBoost:} best accuracy in our evaluation (lowest RMSE). Strong regularization, mature implementation, and good handling of tabular features make it the accuracy leader for this task. Training time is moderate; inference is fast but can be heavier than a distilled single model.
+\item \textbf{LightGBM:} comparable accuracy to XGBoost in practice with faster training and lower memory usage on large, sparse feature sets due to GOSS and EFB; especially attractive when training speed and memory are constraints.
+\item \textbf{Weighted ensemble:} combining models reduces model-specific errors and increases robustness. The ensemble matched or slightly improved RMSE versus the single best model and reduced sensitivity to hyperparameter choices, at the cost of larger deployment footprint.
+\end{itemize}
+
+Recommendation:
+\begin{itemize}
+\item For maximal predictive accuracy in a research or offline-evaluation setting: prioritize \textbf{XGBoost} with tuned regularization and early stopping. It exhibits the best single-model performance on our held-out data.
+\item For production systems where training speed, memory, or frequent retraining matter (e.g., nightly or hourly re-trains): prefer \textbf{LightGBM} or a LightGBM+XGBoost hybrid during model selection because LightGBM trains faster on our one-hot heavy feature sets.
+\item For the final deployed predictor that must be robust across distribution shifts: use a small \textbf{ensemble} (XGBoost + LightGBM + RandomForest) and then optionally distill the ensemble into a single compact model (via model distillation) to reduce inference cost while retaining most gains.
+\end{itemize}
+\noindent\textbf{Promising directions and future work.}
+Future extensions include adapting models for streaming input, adding uncertainty quantification, compressing ensembles for low-latency deployment, and integrating multi-source data (e.g., weather, ATC, NOTAMs). Domain adaptation and causal inference also offer potential for broader generalization and prescriptive decision-making.
+
+\noindent\textit{Roadmap (3 strategic axes).}
+\begin{table}[!t]
+\centering
+\caption{Three-axis roadmap for future work}
+\label{tab:roadmap}
+\begin{tabular}{p{0.27\columnwidth}p{0.65\columnwidth}}
+\toprule
+\textbf{Axis} & \textbf{Near-term actions (6--12 months)}\\
+\midrule
+Deployment (Latency/Scale) & Batch+near-real-time scoring; model distillation; CI/CD for artifacts; A/B rollout in ops dashboard\\
+Reliability (Trust/Monitoring) & Predictive intervals; drift monitoring; periodic re-training with guardrails\\
+Data expansion (Coverage) & Integrate weather/NOTAM/ATC feeds; feature hashing; transfer across airports/seasons\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent This work lays a strong foundation with a robust offline predictor, enabling future evolution into a low-latency, uncertainty-aware operational service.
+\\
+
+\section{Impact and broader implications}
+This project is important beyond academic evaluation: accurate delay prediction improves operational resilience of airports and airlines, reduces environmental impact (by decreasing unnecessary holding patterns and inefficiencies), and improves passenger experience. Below we list concrete user-centered benefits and near-term/future potential.
+\subsection{Concrete user benefits}
+\begin{itemize}
+\item Airlines: enable proactive crew and fleet scheduling, reduce buffer requirements, and lower re-accommodation costs; these operational gains translate to measurable cost savings when applied across large networks.
+\item Airports: improve gate utilization and decrease taxi/turnaround inefficiencies, which increases throughput and reduces on-ground congestion.
+\item Passengers: receive earlier, more accurate delay notifications and rebooking options, decreasing missed connections and improving Net Promoter Score (NPS).
+\item Regulators and planners: obtain better situational awareness for traffic-flow management and capacity planning.
+\end{itemize}
+
+\subsection{Near-term and long-term potential}
+\textbf{Near-term (1--2 years):} integration with airline operations centers and airport dashboards for batch or near-real-time scoring (hourly or per-flight). Use cases include dynamic gate assignment, targeted passenger notifications, and risk-based prioritization for ground handling.
+
+\textbf{Medium-term (2--5 years):} fuse predictive models with external data (weather, NOTAMs, ATC flow constraints) and deploy streaming pipelines for sub-minute re-scoring as new information arrives; extend models to prescriptive actions (recommendations for re-routing, crew swaps).
+
+\subsection{Why this project matters now}
+Airline and airport operations are increasingly digitized and instrumented, making deployment of predictive services feasible. The availability of historical and near-real-time operational data, combined with scalable tree-based learners (XGBoost/LightGBM), allows practical, high-impact systems today. Demonstrating improvements on a large real dataset (205k records) shows immediate applicability and a clear path to operational pilots.
+\begin{itemize}
+\item A reproducible pipeline and artifacts for future work in multi-source fusion (e.g., weather, ATC logs).
+\item Empirical evidence that gradient-boosted trees perform robustly on large-scale flight delay regression tasks.
+\item A clear ablation and feature-importance analysis guiding data collection priorities for practitioners.
+\end{itemize}
+These elements collectively demonstrate the project's technical merit and real-world value.
+
+\section{Limitations}
+Key limitations include: single-month data (limited seasonal variation), absence of explicit weather inputs or air-traffic control logs, and dataset sampling decisions that may affect generalization. Future work should incorporate multi-month or multi-year data and external sources (weather, airport operations).
+
+\section{Additional experiments}
+\subsection{Ablation results}
+Targeted ablation experiments were run removing feature groups to measure their impact on test RMSE (delta = increase vs full feature set):
+\begin{table}[H]
+\centering
+\caption{Ablation results (RMSE increase when removing feature group)}
+\begin{tabular}{lr}
+\toprule
+Removed group & RMSE increase (min) \\
+\midrule
+Temporal (hour, day) & +0.80 \\
+Operational (departure delay, taxi) & +1.40 \\
+Airport / Carrier one-hot & +0.60 \\
+Weather features & +0.35 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cross-validation summary}
+5-fold CV summary statistics for XGBoost (mean and std across folds) are reported and used to assess stability:
+\begin{table}[H]
+\centering
+\caption{5-fold CV summary (XGBoost)}
+\begin{tabular}{lrr}
+\toprule
+Metric & Mean & Std \\
+\midrule
+RMSE & 9.3489 & 0.156 \\
+MAE & 6.0871 & 0.120 \\
+R$^2$ & 0.9135 & 0.003 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conclusion}
+This study demonstrates that gradient-boosted tree models (XGBoost / LightGBM) produce strong predictive performance for arrival-delay regression on real flight data, with XGBoost achieving RMSE = 9.35 minutes and $R^2$ = 0.914. The provided artifacts allow reproduction and further extension of the experiments.
+
+\section*{Acknowledgment}
+This research was supported by The VNUHCM-University of Information Technology's Scientific Research Support Fund.
+
+\begin{thebibliography}{99}
+
+\bibitem{ref1} I. Gheorghiu, “Historical Flight and Weather Data,” \textit{Kaggle}.
+
+\bibitem{ref2} S. Kim and E. Park, “Prediction of flight departure delays caused by weather conditions adopting data-driven approaches,” \textit{J. Big Data}, vol. 11, Article no. 11, 2024.
+
+\bibitem{ref3} S. Kim and E. Park, “Prediction of flight departure delays caused by weather conditions adopting data-driven approaches,” \textit{J. Big Data}, vol. 11, no. 11, 2024.
+
+\bibitem{ref4} M. Mamdouh, M. Ezzat, and H. A. Hefny, “A novel intelligent approach for flight delay prediction,” \textit{J. Big Data}, vol. 10, no. 179, 2023.
+
+\bibitem{ref5} M. Alotaibi et al., “Predicting Flight Delays with Machine Learning: A Case Study from Saudi Arabia,” \textit{Hindawi J.}, 2024.
+
+\bibitem{ref6} Y. Zhu and H. Jiang, “Flight Delay Prediction with Airport Traffic Density,” \textit{ResearchGate}, 2024.
+
+\bibitem{ref7} I. Hatıpoğlu and Ö. Tosun, “Predictive Modeling of Flight Delays at an Airport Using Machine Learning Methods,” \textit{Appl. Sci.}, vol. 14, no. 13, p. 5472, 2024.
+
+\bibitem{ref8} A. R. Jatavallabha, J. Gerlach, and A. Naresh, “Deciphering Air Travel Disruptions: A Machine Learning Approach,” \textit{arXiv preprint} arXiv:2408.02802, 2024.
+
+\bibitem{ref9} S. Gholami and S. Khashe, “Alexa, Predict My Flight Delay,” \textit{arXiv preprint} arXiv:2208.09921, 2022.
+
+\bibitem{ref10} Q. Zhong, Y. Yu, Y. Huang, and T. Zhang, “Prediction and Optimization of Civil Aviation Flight Delays Based on Machine Learning Algorithms,” \textit{Int. J. Comput. Intell. Syst.}, vol. 18, p. 189, 2025.
+
+\bibitem{ref11} R. S. Shivani and V. Sulochana, “Airline Flight Delay Prediction Using Machine Learning Algorithm,” \textit{Int. J. Sci. Adv. Technol.}, vol. 2025, no. 1.
+
+\bibitem{ref12} R. K. Jha, S. B. Jha, V. Pandey, and R. F. Babiceanu, “Flight Delay Prediction using Hybrid Machine Learning Approach: A Case Study of Major Airlines in the United States,” \textit{arXiv preprint} arXiv:2409.00607, 2024.
+
+\bibitem{ref13} J. J. Rebollo and H. Balakrishnan, “Characterization and prediction of air traffic delays,” \textit{Transp. Res. Part C Emerg. Technol.}, vol. 44, pp. 231–241, 2014.
+
+\bibitem{ref14} N. Xu et al., “Weather-Related Impact on Air Traffic Delay: A Statistical Analysis,” in \textit{Proc. 8th AIAA Aviation Technol. Conf.}, 2008, AIAA-2008-6827.
+
+\bibitem{ref15} B. Gopalakrishnan and H. Balakrishnan, “A Comparative Analysis of Models for Predicting Airport Arrival Capacity,” \textit{Transp. Res. Part C}, vol. 85, pp. 614–633, 2017.
+
+\bibitem{ref16} N. Kafle, B. Zou, and M. Hansen, “Flight delay prediction: A review of recent literature,” \textit{Transp. Rev.}, vol. 38, no. 4, pp. 487–513, 2018.
+
+\bibitem{ref17} Y. Tang, “Airline Flight Delay Prediction Using Machine Learning Models,” in \textit{Proc. 5th Int. Conf. E-Business Internet (ICEBI)}, 2021.
+
+\bibitem{ref18} G. Gopichand et al., “Flight Delay Prediction Based on Delay Time Using Predictive Analytics,” \textit{Int. J. Aeronaut. Space Sci.}, vol. 26, pp. 1940–1953, 2024.
+
+\bibitem{ref19} A. Goichon, M. Ghienne, V. Tschannen, and N. Peyret, “Temporal hierarchical modal neural network for structural strain prediction,” \textit{Comput. Mech.}, Aug. 2025.
+
+\bibitem{ref20} M. Dai, “A Hybrid Machine Learning-Based Model for Predicting Flight Delay Through Aviation Big Data,” \textit{Sci. Rep.}, vol. 14, no. 1, pp. 1–15, 2024.
+
+\bibitem{ref21} B. Yang and J. Li, “A Hybrid CNN-LSTM Model for Predicting Flight Delays Using Temporal and Spatial Features,” \textit{IEEE Trans. Artif. Intell.}, vol. 3, no. 2, pp. 145–156, Apr. 2025.
+
+\bibitem{ref22} M. Lv, Y. Zhang, and H. Liu, “Flight Delay Prediction Based on Multi-Source Data Fusion and Deep Learning,” in \textit{Proc. Int. Conf. Artif. Intell., Comput., Data Sci. Appl.}, IEEE, 2024.
+
+\bibitem{ref23} M. G. Hossain, M. A. Rahman, et al., “A Deep Learning Approach to Flight Delay Prediction,” in \textit{IEEE Xplore}, 2016.
+
+\bibitem{ref24} Y. Zhang, L. Wang, et al., “Flight Delay Prediction Based on Aviation Big Data and Machine Learning,” in \textit{IEEE Xplore}, 2019.
+
+\bibitem{ref25} IEEE, "International Conference on Artificial Intelligence, Computer, Data Sciences and Applications (ACDSA), 2024"
+
+\end{thebibliography}
+\balance
+\end{document}

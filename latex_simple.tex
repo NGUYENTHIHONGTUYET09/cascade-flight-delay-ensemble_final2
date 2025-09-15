@@ -1,0 +1,73 @@
+\documentclass[twocolumn,11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+
+% Simple setup
+\title{Flight Delay Prediction Using Machine Learning}
+\author{Nguyen Thi Hong Tuyet\\University of Information Technology}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This paper presents machine learning approaches for flight delay prediction using real aviation data from May 2019. XGBoost achieves the best performance with RMSE of 9.35 minutes and R² of 0.914.
+\end{abstract}
+
+\section{Dataset and Results}
+Our dataset contains 205,137 flight records with 26 features after preprocessing.
+
+\begin{table}[H]
+\centering
+\caption{Model Performance Comparison}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Model} & \textbf{RMSE} & \textbf{MAE} & \textbf{R²} \\
+\midrule
+XGBoost & 9.35 & 6.09 & 0.914 \\
+Ensemble & 9.40 & 6.14 & 0.913 \\
+LightGBM & 9.49 & 6.24 & 0.911 \\
+Random Forest & 9.60 & 5.98 & 0.909 \\
+Linear Regression & 10.75 & 7.55 & 0.886 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Visualizations}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{outputs2/real_rmse_comparison.png}
+\caption{RMSE Performance Comparison. XGBoost achieves best performance.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{outputs2/real_feature_importance.png}
+\caption{Feature importance analysis shows departure delay as primary predictor.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{outputs2/predictions_vs_actual.png}
+\caption{XGBoost predictions vs actual delays show strong correlation.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{outputs2/real_cv_stability.png}
+\caption{Cross-validation demonstrates model stability.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{outputs2/target_distribution.png}
+\caption{Distribution of arrival delays in the dataset.}
+\end{figure}
+
+\section{Conclusion}
+XGBoost model achieves 91.4\% accuracy with practical applications for aviation operations.
+
+\end{document}
